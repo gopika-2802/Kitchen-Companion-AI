@@ -153,3 +153,92 @@ function demoRecipes(ingredients) {
     },
   ];
 }
+export async function generateDishRecipe(dishName, servings = 2) {
+  const apiKey = process.env.GROQ_API_KEY;
+  const model = process.env.GROQ_MODEL || "llama-3.3-70b-versatile";
+
+  const prompt = `
+Provide complete recipe details for the dish "${dishName}" for ${servings} servings.
+
+Adjust all ingredient quantities, cooking time, calories and nutrition values based on ${servings} servings.
+
+Respond ONLY as valid JSON.
+
+{
+  "name": "",
+  "difficulty": "",
+  "prepTime": "",
+  "cookTime": "",
+  "calories": 0,
+  "healthRating": 5,
+  "nutrition": {
+    "protein": 0,
+    "carbs": 0,
+    "fat": 0
+  },
+  "ingredients": [
+  "2 cups Rice",
+  "1 Onion",
+  "2 Tomatoes"
+],
+  "steps": [],
+  "tips": [],
+  "missingIngredients": [],
+    "alternatives": []
+}
+
+IMPORTANT:
+- ingredients MUST be an array of plain strings.
+- steps MUST be an array of plain strings.
+- tips MUST be an array of plain strings.
+- alternatives MUST be an array of plain strings.
+- Do NOT return objects inside arrays.
+- Example ingredients:
+[
+  "2 cups Rice",
+  "1 Onion",
+  "2 Tomatoes"
+]
+`;
+
+  const response = await fetch(
+    "https://api.groq.com/openai/v1/chat/completions",
+    {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        Authorization: `Bearer ${apiKey}`
+      },
+      body: JSON.stringify({
+        model,
+        messages: [
+          {
+            role: "system",
+            content:
+              "You are a professional chef. Reply only with valid JSON."
+          },
+          {
+            role: "user",
+            content: prompt
+          }
+        ],
+        temperature: 0.7,
+        max_tokens: 1800
+      })
+    }
+  );
+
+  if (!response.ok) {
+    throw new Error("Groq API Error");
+  }
+
+  const data = await response.json();
+
+  const content =
+    data.choices[0].message.content
+      .replace(/```json|```/g, "")
+      .trim();
+
+  return JSON.parse(content);
+
+}

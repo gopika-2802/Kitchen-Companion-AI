@@ -20,6 +20,7 @@ const routes = {
   "#saved": renderSaved,
   "#favorites": renderFavorites,
   "#help": renderHelp,
+  "#dish": renderDishSearch,
 };
 
 function router() {
@@ -163,6 +164,9 @@ function renderHome() {
   <a class="btn btn-primary" href="#generate">
     <i class="fa-solid fa-wand-magic-sparkles"></i> Generate Recipes
   </a>
+  <a class="btn btn-outline" href="#dish">
+    <i class="fa-solid fa-utensils"></i> Search by Dish Name
+  </a>
 
   ${
     !authed
@@ -253,7 +257,106 @@ function renderGenerate() {
   document.getElementById("generateBtn").addEventListener("click", handleGenerate);
   document.getElementById("randomBtn").addEventListener("click", handleRandom);
 }
+function renderDishSearch() {
 
+  const view = document.getElementById("view");
+
+  view.innerHTML = `
+    <section class="section">
+
+      <div class="glass input-card fade-up">
+
+        <h2>Search Any Dish</h2>
+
+        <p>Enter a dish name to get complete recipe details.</p>
+
+        <input
+          type="text"
+          id="dishInput"
+          class="ingredient-input"
+          placeholder="e.g.Dish Name Like Chicken Biryani">
+          <label>Number of Servings</label>
+
+        <input
+          type="number"
+          id="dishServings"
+          min="1"
+          value="2"
+          placeholder="Enter number of servings(3)"
+        />
+
+        <button
+          class="btn btn-primary generate-btn"
+          id="dishBtn">
+
+          <i class="fa-solid fa-magnifying-glass"></i>
+          Get Recipe Details
+
+        </button>
+
+      </div>
+
+      <div id="dishResults"></div>
+
+    </section>
+  `;
+
+  document
+    .getElementById("dishBtn")
+    .addEventListener("click", handleDishSearch);
+
+}
+async function handleDishSearch() {
+
+  const dish = document.getElementById("dishInput").value.trim();
+  const servings = parseInt(document.getElementById("dishServings").value) || 2;
+  if (!dish) {
+    toast("Please enter a dish name", "error");
+    return;
+  }
+
+  const results = document.getElementById("dishResults");
+
+  results.innerHTML = `
+    <div class="loader">
+      <div class="spinner"></div>
+      <p>AI is preparing recipe details...</p>
+    </div>
+  `;
+
+  try {
+
+    const res = await fetch("/api/dish", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json"
+      },
+      body: JSON.stringify({
+        dishName: dish,
+        servings: servings
+      })
+    });
+
+    const data = await res.json();
+
+    if (!res.ok)
+      throw new Error(data.error);
+
+    currentRecipe = data.recipe;
+
+    location.hash = "#recipe";
+
+  } catch (err) {
+
+    results.innerHTML = `
+      <div class="empty-state">
+        <p>${err.message}</p>
+      </div>
+    `;
+
+  }
+
+}
 async function handleGenerate() {
   const input = document.getElementById("ingredientInput").value.trim();
   if (!input) { toast("Please enter ingredients first", "error"); return; }

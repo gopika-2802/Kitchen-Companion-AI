@@ -3,7 +3,7 @@ import cors from "cors";
 import dotenv from "dotenv";
 import path from "path";
 import { fileURLToPath } from "url";
-import { generateRecipes } from "./src/groqService.js";
+import { generateRecipes, generateDishRecipe } from "./src/groqService.js";
 import { verifyFirebaseToken } from "./src/firebaseAdmin.js";
 
 dotenv.config();
@@ -68,7 +68,35 @@ app.post("/api/generate", async (req, res) => {
     res.status(500).json({ error: "Failed to generate recipes" });
   }
 });
+// POST /api/dish -> get complete details for a dish
+app.post("/api/dish", async (req, res) => {
 
+  try {
+
+    const { dishName, servings } = req.body;
+
+    if (!dishName || !dishName.trim()) {
+      return res.status(400).json({
+        error: "Dish name is required"
+      });
+    }
+
+    const recipe = await generateDishRecipe(dishName, servings);
+    res.json({
+      recipe
+    });
+
+  } catch (err) {
+
+    console.error(err);
+
+    res.status(500).json({
+      error: "Failed to generate dish details"
+    });
+
+  }
+
+});
 // POST /api/save  -> save a recipe (requires auth)
 app.post("/api/save", requireAuth, (req, res) => {
   try {
